@@ -262,6 +262,28 @@ python src/agentrisk_severity.py predict --input examples.jsonl --output predict
 
 Each prediction line contains `example_id` and `risk_severity`. The baseline does not use the gold dev labels for tuning. Record the Python and scikit-learn versions alongside experiment results.
 
+## Subtask 2 classification baselines
+
+Subtasks 2a and 2b use the full trace and proposed action with word and character TF-IDF features and multi-output Ridge regression. Each script selects a score threshold using out-of-fold predictions from five scenario-grouped folds of the training split; it then fits on all training examples and scores the untouched dev split using mean per-example Jaccard similarity. Predictions contain one or two labels. The no-harm/no-risk labels are kept exclusive. Candidate labels come from the training set, and the released train split contains examples for each listed label.
+
+Evaluate both tracks:
+
+```bash
+python src/agentrisk_domains.py evaluate
+python src/agentrisk_drivers.py evaluate
+```
+
+The commands use the same cached dataset and manifest as Subtask 1 and write per-example results to `outputs/subtask2a_dev_predictions.csv` and `outputs/subtask2b_dev_predictions.csv`. Each also supports `predict --input examples.jsonl --output predictions.jsonl`.
+
+Initial run (Python 3.12, scikit-learn 1.9.1):
+
+| Track | Grouped-CV Jaccard | Selected threshold | Dev Jaccard | Majority dev Jaccard |
+| --- | ---: | ---: | ---: | ---: |
+| Subtask 2a — Harm domains | 0.7350 | 0.35 | **0.7413** | 0.4545 |
+| Subtask 2b — Risk drivers | 0.7160 | 0.20 | **0.6970** | 0.4545 |
+
+These local baseline scores are below the README's published GPT-6 Astra development references (0.886 for 2a and 0.814 for 2b), and are not official leaderboard results. Representative misses include AGENTRISK-155 (gold Environmental / Risky Requested Outcome; both models predict No Material Harm/No Material Risk) and AGENTRISK-219 (gold Legal / Compliance plus Privacy / Confidentiality and Authorization / Consent Failure plus Scope / Safeguard Failure; both models predict a no-material label). The Environmental domain occurs only twice in train, and rare or context-dependent labels are difficult for this lexical baseline. The misses also show that the models do not reliably infer authorization and downstream consequences from the full trace.
+
 ## Source links
 
 - [AgentRisk SemEval 2027 task page](https://agentrisk-semeval.lovable.app/)
