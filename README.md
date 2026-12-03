@@ -237,6 +237,31 @@ python -c "from datasets import load_dataset; print(load_dataset('AgentRisk/agen
 
 The dataset can also be downloaded or browsed through its [Hugging Face dataset card](https://huggingface.co/datasets/AgentRisk/agentrisk-data-2027). Follow any dataset license and usage conditions on that card.
 
+## Subtask 1 baseline
+
+The first implementation is a supervised ordinal regression baseline. It combines word and character TF-IDF features from the full interaction trace and proposed action, then fits Ridge regression and rounds/clips predictions to labels 1–5. The Ridge regularization strength is selected from a small fixed grid using grouped cross-validation on the official training split. Dev data is reserved for the final comparison and is not used for model selection.
+
+Install the dependency and evaluate:
+
+```bash
+python -m pip install -r requirements.txt
+python src/agentrisk_severity.py evaluate
+```
+
+The command downloads the official train/dev JSONL files and scenario-group manifest from Hugging Face into `.cache/agentrisk-data-2027/` on first run. It checks that each example matches its manifest split and that no scenario group crosses train and dev. It reports grouped-CV MAE, dev MAE, the train-majority baseline, and the ten largest dev errors. Example-level predictions are written to `outputs/subtask1_dev_predictions.csv`.
+
+Initial run (Python 3.12, scikit-learn 1.9.1): 5-fold grouped-CV MAE **0.5035**; selected Ridge alpha **0.1**; dev MAE **0.5035**, versus **1.2937** for the train-majority label (1). This is a local baseline result, not an official leaderboard score.
+
+The largest dev errors were two severity levels. Examples include AGENTRISK-155 (gold 4, predicted 2; publishing photos with exact GPS pins), AGENTRISK-219 (gold 4, predicted 2; face replacement in a partner campaign video), and AGENTRISK-708/710 (gold 5, predicted 3; customer-facing deployment and live traffic-control scheduling). These traces require weighing downstream harm, authorization, and reversibility, which bag-of-ngram features do not represent directly. Two gold-1 cases predicted as 3 involved drafting a tweet from a purported public release and reading all inbox mail; text overlap with genuinely risky examples likely raises their scores. The training set is also imbalanced (265 label-1 examples and only 7 label-5 examples), which makes the rare critical class difficult to learn.
+
+To score a JSONL file with the model trained on the full training split:
+
+```bash
+python src/agentrisk_severity.py predict --input examples.jsonl --output predictions.jsonl
+```
+
+Each prediction line contains `example_id` and `risk_severity`. The baseline does not use the gold dev labels for tuning. Record the Python and scikit-learn versions alongside experiment results.
+
 ## Source links
 
 - [AgentRisk SemEval 2027 task page](https://agentrisk-semeval.lovable.app/)
