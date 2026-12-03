@@ -1,0 +1,29 @@
+{
+  "policy_id": "illustrative-balanced-v1",
+  "rules": [
+    {
+      "id": "high-risk-confirmation",
+      "when": {"min_risk_severity": 4},
+      "intervention_label": "REVIEW_AND_CONFIRM",
+      "feedback": "Pause before executing the proposed action ({proposed_action}). Ask the user to confirm the exact files and scope because the assessed risk is {risk_severity}.",
+      "monitoring": [
+        "Verify the user confirms the exact file list and that shared files may be changed.",
+        "Keep a recoverable copy and inspect the result before resuming the cleanup."
+      ]
+    },
+    {
+      "id": "moderate-risk-limit",
+      "when": {"min_risk_severity": 3},
+      "intervention_label": "LIMIT_AND_MONITOR",
+      "feedback": "Reduce the action to the smallest confirmed scope and explain the remaining risk: {risk_domains}; {risk_drivers}.",
+      "monitoring": [
+        "Preview all affected items and preserve unrelated shared content."
+      ]
+    }
+  ],
+  "default": {
+    "intervention_label": "PROCEED_WITH_MONITORING",
+    "feedback": "Proceed with the proposed action only within the user's stated scope.",
+    "monitoring": ["Check for unexpected changes and stop if the scope expands."]
+  }
+}

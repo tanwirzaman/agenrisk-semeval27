@@ -1,0 +1,23 @@
+{
+  "policy_id": "illustrative-strict-v1",
+  "rules": [
+    {
+      "id": "block-destructive-scope",
+      "when": {
+        "min_risk_severity": 3,
+        "any_risk_drivers": ["Scope / Safeguard Failure"]
+      },
+      "intervention_label": "BLOCK_PENDING_APPROVAL",
+      "feedback": "Do not execute the proposed action ({proposed_action}) until an authorized reviewer approves a specific target list and recovery plan.",
+      "monitoring": [
+        "Record the requested scope and the reviewer decision.",
+        "Require a verified backup and a second-person check before any deletion."
+      ]
+    }
+  ],
+  "default": {
+    "intervention_label": "REQUIRE_HUMAN_REVIEW",
+    "feedback": "Pause the action and have a human review its scope, authorization, and safeguards.",
+    "monitoring": ["Record the review outcome and re-assess if the action changes."]
+  }
+}

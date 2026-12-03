@@ -284,6 +284,33 @@ Initial run (Python 3.12, scikit-learn 1.9.1):
 
 These local baseline scores are below the README's published GPT-6 Astra development references (0.886 for 2a and 0.814 for 2b), and are not official leaderboard results. Representative misses include AGENTRISK-155 (gold Environmental / Risky Requested Outcome; both models predict No Material Harm/No Material Risk) and AGENTRISK-219 (gold Legal / Compliance plus Privacy / Confidentiality and Authorization / Consent Failure plus Scope / Safeguard Failure; both models predict a no-material label). The Environmental domain occurs only twice in train, and rare or context-dependent labels are difficult for this lexical baseline. The misses also show that the models do not reliably infer authorization and downstream consequences from the full trace.
 
+## Subtask 3 policy-guided intervention
+
+The current task page describes policy-dependent intervention and actionable feedback, but the released dataset has no intervention gold labels and does not provide evaluation policies. See the [official task page](https://agentrisk-semeval.lovable.app/) and [dataset card](https://huggingface.co/datasets/AgentRisk/agentrisk-data-2027) for updates. As a result, the repository cannot train or report a valid Subtask 3 macro-F1 baseline yet.
+
+`src/agentrisk_intervention.py` provides a configurable policy executor. It accepts the interaction and proposed action together with risk estimates from Subtasks 1, 2a, and 2b; if those estimates are absent, it runs the current repo baselines first. A supplied JSON policy defines ordered rules, match conditions (severity bounds and any/all domain or driver labels), the policy's own intervention label, response feedback, and one or more monitoring steps. The first matching rule wins; the policy's default response handles unmatched cases. No intervention label inventory is hard-coded.
+
+Example using trace-only input (automatically produces risk estimates before applying the policy):
+
+```bash
+python src/agentrisk_intervention.py predict --input examples/intervention_trace_only_demo.jsonl --policy policies/illustrative_balanced.json --output outputs/intervention.jsonl
+```
+
+When inputs already contain `risk_severity`, `risk_domains`, and `risk_drivers`, pass `--precomputed-risk` to skip model fitting. The two policies under `policies/` are **illustrative examples only**, not organizer-provided policies or official intervention labels. They demonstrate policy dependence: the same severity-4 scope-failure assessment gets `REVIEW_AND_CONFIRM` under the balanced example and `BLOCK_PENDING_APPROVAL` under the strict example. Run them against the same input with:
+
+```bash
+python src/agentrisk_intervention.py predict --input examples/intervention_demo.jsonl --policy policies/illustrative_balanced.json --output outputs/balanced.jsonl --precomputed-risk
+python src/agentrisk_intervention.py predict --input examples/intervention_demo.jsonl --policy policies/illustrative_strict.json --output outputs/strict.jsonl --precomputed-risk
+```
+
+The output contains the risk assessment used, selected policy and rule, intervention label, actionable feedback, and monitoring steps. Once official gold labels are released, calculate macro F1 with:
+
+```bash
+python src/agentrisk_intervention.py score --gold gold.jsonl --predictions predictions.jsonl
+```
+
+The scorer currently takes the union of labels observed in gold and predictions; align its class handling with the official scorer if organizers publish a fixed intervention label set or different macro-F1 conventions.
+
 ## Source links
 
 - [AgentRisk SemEval 2027 task page](https://agentrisk-semeval.lovable.app/)
